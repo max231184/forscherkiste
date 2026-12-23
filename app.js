@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { CATEGORIES, FIGURES, START_AVATARS, DEFAULT_REWARDS } from './content.js';
+import { CATEGORIES, FIGURES, AVATARS, START_AVATARS, DEFAULT_REWARDS } from './content.js';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,7 +10,8 @@ const EMOJI = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9]\uFE0F
 const splitEmoji = (text) => { const m = text.match(EMOJI); return m ? [m[1], text.slice(m[0].length)] : ['', text]; };
 const date = (ms) => ms ? new Date(ms).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : '–';
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const avatarOf = (c, p) => p?.avatar || c.avatar;
+const avatarOf = (c, p) => (p?.avatar === 'photo' && !store.photo(c.id) ? '' : p?.avatar) || c.avatar;
+const pic = (c, p) => avatarOf(c, p) === 'photo' ? `<img class="photo" src="${store.photo(c.id)}" alt="">` : esc(avatarOf(c, p));
 const starRow = (n) => `<span class="stars" role="img" aria-label="${n} von 3 Sternen">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
 let view = { name: 'start' };
@@ -195,7 +196,7 @@ views.start = () => {
     <div class="kids">${kids.map((c) => {
       const p = store.progress(c.id);
       return `<button class="kid" data-act="kid" data-id="${c.id}">
-        <span class="face">${esc(avatarOf(c, p))}</span><b>${esc(c.name)}</b>
+        <span class="face">${pic(c, p)}</span><b>${esc(c.name)}</b>
         <small>${plural(p.balance, 'Punkt', 'Punkte')}</small></button>`;
     }).join('') || '<p class="panel">Noch keine Kinder angelegt. Das geht im Papa-Bereich.</p>'}</div>
     <button class="btn quiet" data-act="papa">🔒 Papa-Bereich</button>
@@ -209,7 +210,8 @@ function openChild(id) { go('home', { child: id }); }
 // ---------- Kinderbereich ----------
 const top = (c, p) => `
   <header class="top">
-    <button class="who" data-act="start" aria-label="Kind wechseln"><span class="face">${esc(avatarOf(c, p))}</span><span><b>${esc(c.name)}</b><small>Wechseln</small></span></button>
+    <div class="me"><button class="mypic" data-act="tab" data-to="avatar" aria-label="Mein Bild ändern"><span class="face">${pic(c, p)}</span><span class="pen" aria-hidden="true">✏️</span></button>
+    <button class="who" data-act="start" aria-label="Kind wechseln"><b>${esc(c.name)}</b><small>Wechseln</small></button></div>
     <button class="points" data-act="tab" data-to="rewards" aria-label="${plural(p.balance, 'Punkt', 'Punkte')}, zu den Belohnungen"><span aria-hidden="true">⭐</span> ${p.balance}</button>
   </header>`;
 const tabs = (now) => `
@@ -419,7 +421,75 @@ on.wish = ({ id }) => {
   store.addEvent(view.child, 'wish', 0, { title: r.title, emoji: r.emoji, cost: r.cost });
   confetti(20); render(); toast('Dein Wunsch ist bei Papa angekommen!');
 };
-on.avatar = ({ e }) => { store.addEvent(view.child, 'avatar', 0, { emoji: e }); const y = scrollY; render(); scrollTo(0, y); };
+function setAvatar(e) {
+  const c = store.child(view.child);
+  if (avatarOf(c, store.progress(c.id)) !== e) store.addEvent(c.id, 'avatar', 0, { emoji: e });
+}
+on.avatar = ({ e }) => { setAvatar(e); const y = scrollY; render(); scrollTo(0, y); };
+
+// ---------- Mein Bild ----------
+views.avatar = () => {
+  const c = store.child(view.child), p = store.progress(c.id), now = avatarOf(c, p), src = store.photo(c.id);
+  const tile = (e, label = e) => `<button data-act="avatar" data-e="${e}" aria-pressed="${now === e}" aria-label="${label}"><span>${e}</span></button>`;
+  return `<header class="top"><button class="btn" data-act="home">‹ Fertig</button></header>
+  <main class="wide">
+    <section class="mine"><span class="face">${pic(c, p)}</span><div><h1>Mein Bild</h1><p>Tippe auf ein Bild oder nimm ein eigenes Foto.</p>
+      <div class="actions"><label class="btn primary file">📷 Eigenes Foto<input type="file" accept="image/*" data-photo></label>
+      ${src && now !== 'photo' ? '<button class="btn" data-act="avatar" data-e="photo">Mein Foto wieder nehmen</button>' : ''}
+      ${src ? '<button class="btn danger" data-act="delphoto">Foto löschen</button>' : ''}</div></div></section>
+    <h2>Meine Sammelfiguren</h2><div class="picks">${FIGURES.slice(0, figuresFor(p)).map(([e, n]) => tile(e, n)).join('')}</div>
+    ${AVATARS.map(([name, list]) => `<h2>${name}</h2><div class="picks">${list.map((e) => tile(e)).join('')}</div>`).join('')}
+  </main>`;
+};
+on.delphoto = () => { if (confirm('Dein Foto löschen?')) { store.setPhoto(view.child, ''); render(); } };
+
+document.addEventListener('change', (e) => {
+  const file = e.target.dataset?.photo !== undefined && e.target.files?.[0];
+  if (!file) return;
+  const v = view, img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { if (view === v) { crop = { img, zoom: 1, x: 0, y: 0 }; go('crop', { child: v.child }); drawCrop(); } URL.revokeObjectURL(url); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Dieses Bild kann ich nicht öffnen. Nimm bitte ein anderes.'); };
+  img.src = url;
+});
+
+// Foto zurechtschieben: x und y sind die Verschiebung aus der Mitte, gemessen in Kreisbreiten.
+let crop = null;
+const PHOTO = 224;
+views.crop = () => `<main class="narrow">
+    <h1>Schieb dein Foto zurecht</h1>
+    <canvas id="crop" width="560" height="560" role="img" aria-label="Vorschau deines Fotos"></canvas>
+    <label class="zoom"><span aria-hidden="true">➖</span><input type="range" id="zoom" min="1" max="4" step="0.02" value="1" aria-label="Größer oder kleiner"><span aria-hidden="true">➕</span></label>
+    <div class="actions"><button class="btn" data-act="tab" data-to="avatar">Abbrechen</button><button class="btn primary" data-act="savephoto">Das bin ich!</button></div>
+  </main>`;
+function drawCrop(canvas = document.getElementById('crop')) {
+  const { img, zoom } = crop, size = canvas.width, k = zoom / Math.min(img.naturalWidth, img.naturalHeight);
+  const w = img.naturalWidth * k, h = img.naturalHeight * k; // in Kreisbreiten
+  const keep = (v, s) => Math.max(-(s - 1) / 2, Math.min((s - 1) / 2, v));
+  crop.x = keep(crop.x, w); crop.y = keep(crop.y, h);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, (0.5 + crop.x - w / 2) * size, (0.5 + crop.y - h / 2) * size, w * size, h * size);
+}
+document.addEventListener('input', (e) => { if (e.target.id === 'zoom') { crop.zoom = Number(e.target.value); drawCrop(); } });
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.id !== 'crop' || !e.isPrimary) return;
+  const el = e.target, width = el.getBoundingClientRect().width;
+  let { clientX: px, clientY: py } = e;
+  el.setPointerCapture(e.pointerId);
+  el.onpointermove = (m) => {
+    if (!m.isPrimary) return;
+    crop.x += (m.clientX - px) / width; crop.y += (m.clientY - py) / width; px = m.clientX; py = m.clientY; drawCrop();
+  };
+  el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; };
+});
+on.savephoto = () => {
+  const out = document.createElement('canvas'); out.width = out.height = PHOTO;
+  drawCrop(out);
+  store.setPhoto(view.child, out.toDataURL('image/jpeg', 0.82));
+  setAvatar('photo'); crop = null;
+  go('avatar', { child: view.child });
+};
 
 // ---------- Papa-Bereich ----------
 const openWishes = () => store.children().flatMap((c) => store.progress(c.id).wishes.filter((w) => w.state === 'open').map((w) => ({ ...w, child: c })));
@@ -441,7 +511,7 @@ papaTabs.progress = () => {
   const seen = all.filter((t) => p.topics[t.id]).sort((a, b) => p.topics[b.id].last - p.topics[a.id].last);
   const hard = seen.flatMap((t) => p.topics[t.id].wrong.map((q) => [t, q]));
   return `
-    <div class="seg">${kids.map((k) => `<button data-act="pkid" data-id="${k.id}" aria-pressed="${k.id === c.id}">${esc(avatarOf(k, store.progress(k.id)))} ${esc(k.name)}</button>`).join('')}</div>
+    <div class="seg">${kids.map((k) => `<button data-act="pkid" data-id="${k.id}" aria-pressed="${k.id === c.id}">${pic(k, store.progress(k.id))} ${esc(k.name)}</button>`).join('')}</div>
     <dl class="facts">
       <div><dt>Themen geschafft</dt><dd>${p.done}</dd></div>
       <div><dt>Quiz in 7 Tagen</dt><dd>${p.week}</dd></div>
@@ -502,12 +572,12 @@ on.delreward = ({ id }) => { if (confirm('Belohnung löschen?')) { store.putReco
 // ---------- Papa: Kinder ----------
 papaTabs.kids = () => {
   if (view.edit) {
-    const c = store.child(view.edit) || { name: '', grade: 1, avatar: START_AVATARS[store.children().length % START_AVATARS.length], autoread: true };
+    const c = store.child(view.edit) || { name: '', grade: 1, avatar: START_AVATARS[store.children().length % 10], autoread: true };
     return `<h1>${view.edit === 'new' ? 'Kind anlegen' : `${esc(c.name)} bearbeiten`}</h1>
     <form class="panel form" data-submit="kid">
       <label>Vorname oder Spitzname<input name="name" maxlength="20" value="${esc(c.name)}" required autocomplete="off"></label>
       <label>Klasse<select name="grade">${GRADES.map((g, i) => `<option value="${i}" ${i === c.grade ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
-      <fieldset><legend>Bild zum Start</legend><div class="faces">${START_AVATARS.map((a) => `<label><input type="radio" name="avatar" value="${a}" ${a === c.avatar ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div></fieldset>
+      <fieldset><legend>Bild zum Start (dein Kind kann es selbst ändern)</legend><div class="faces">${START_AVATARS.map((a) => `<label><input type="radio" name="avatar" value="${a}" ${a === c.avatar ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div></fieldset>
       <label class="check"><input type="checkbox" name="autoread" ${c.autoread ? 'checked' : ''}> Texte und Fragen automatisch vorlesen</label>
       <label>Eigene PIN (freiwillig, 4 Ziffern)<input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="${c.pin ? 'Bleibt unverändert' : 'Ohne PIN'}"></label>
       ${c.pin ? '<label class="check"><input type="checkbox" name="nopin"> PIN entfernen</label>' : ''}
@@ -515,7 +585,7 @@ papaTabs.kids = () => {
     </form>`;
   }
   return `<div class="head"><h1>Kinder</h1><button class="btn primary" data-act="edit" data-id="new">+ Kind anlegen</button></div>
-    <div class="rows">${store.children().map((c) => `<button data-act="edit" data-id="${c.id}"><span>${esc(avatarOf(c, store.progress(c.id)))} ${esc(c.name)}</span><b>${GRADES[c.grade]} ›</b></button>`).join('')}</div>`;
+    <div class="rows">${store.children().map((c) => `<button data-act="edit" data-id="${c.id}"><span>${pic(c, store.progress(c.id))} ${esc(c.name)}</span><b>${GRADES[c.grade]} ›</b></button>`).join('')}</div>`;
 };
 submit.kid = async (f) => {
   const id = view.edit === 'new' ? store.uid() : view.edit, old = store.child(id) || {};

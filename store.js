@@ -43,7 +43,15 @@ export function addEvent(childId, type, points = 0, data = {}) {
   return ev;
 }
 
+// Foto eines Kindes: ein einziger, ersetzbarer Eintrag, damit alte Bilder nicht liegen bleiben.
+export const photo = (childId) => {
+  const src = db.records['photo-' + childId]?.data?.src || '';
+  return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src) ? src : '';
+};
+export const setPhoto = (childId, src) => putRecord('settings', 'photo-' + childId, src ? { src } : {});
+
 export function deleteChild(id) {
+  if (db.records['photo-' + id]) putRecord('settings', 'photo-' + id, {}, true);
   dropEvents(id);
   db.queue.push({ op: 'dropEvents', id });
   putRecord('child', id, {}, true); // Name wird mit gelöscht

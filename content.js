@@ -655,7 +655,16 @@ export const FIGURES = [
   ['🦜', 'Plappi'], ['🐆', 'Blitz'], ['🤖', 'Robo'], ['👽', 'Zorp'], ['🐉', 'Funki'], ['🦚', 'Prachtus'],
 ];
 
-export const START_AVATARS = ['🐶', '🐱', '🐰', '🐻', '🐸', '🐵', '🐹', '🐮', '🐷', '🐞'];
+// Bilder, die jedes Kind sofort wählen kann. Die Sammelfiguren oben stehen hier absichtlich nicht.
+export const AVATARS = [
+  ['Tiere', ['🐶', '🐱', '🐰', '🐻', '🐸', '🐵', '🐹', '🐮', '🐷', '🐞', '🐴', '🐭', '🦒', '🦓', '🐝', '🐌', '🦀', '🐳', '🦔', '🦘', '🐊', '🦩']],
+  ['Fantasie', ['🧚', '🧜‍♀️', '🧙', '🦸', '🦸‍♀️', '🥷', '🧛', '👸', '🤴', '👻', '👾', '🎃']],
+  ['Berufe', ['👩‍🚀', '👨‍🚀', '👩‍🚒', '👨‍🚒', '👩‍🔬', '👨‍🔬', '👩‍🎨', '👨‍🍳', '🕵️', '👷']],
+  ['Sport und Spaß', ['⚽', '🏀', '🏓', '🛹', '🚲', '🎸', '🥁', '🎨', '🎮', '🧩', '🎪', '🩰']],
+  ['Unterwegs', ['🚀', '🛸', '🏎️', '🚒', '🚜', '🚂', '🚁', '⛵']],
+  ['Bunt gemischt', ['🌈', '⭐', '⚡', '🔥', '❄️', '🌻', '🍀', '🍓', '🍕', '🍦', '🍩', '💎']],
+];
+export const START_AVATARS = AVATARS.flatMap(([, list]) => list);
 
 export const DEFAULT_REWARDS = [
   { emoji: '🍦', title: 'Ein Eis essen gehen', cost: 200 },

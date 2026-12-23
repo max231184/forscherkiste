@@ -9,7 +9,7 @@ Die Menüs bei GitHub und Supabase können mit der Zeit etwas anders heißen.
 2. Lege auf https://github.com ein kostenloses Konto an.
 3. Klicke oben rechts auf **+ → New repository**. Name: `forscherkiste`, Sichtbarkeit: **Public**, dann **Create repository**.
    (Kostenlos geht GitHub Pages nur öffentlich. Dort liegt nur das Programm. Namen und Fortschritt deiner Kinder stehen nicht darin.)
-4. Klicke auf **uploading an existing file** und ziehe den **Inhalt** des entpackten Ordners hinein, auch die Unterordner `icons` und `vendor`. Dann **Commit changes**.
+4. Klicke auf **uploading an existing file** und ziehe den **Inhalt** des entpackten Ordners hinein. Dann **Commit changes**.
 5. Öffne **Settings → Pages**. Wähle bei „Branch“ **main** und **/ (root)**, dann **Save**.
 6. Nach ein paar Minuten erscheint dort deine Adresse: `https://DEINNAME.github.io/forscherkiste/`
 
@@ -55,6 +55,11 @@ Das Thema erscheint auf beiden iPads, sobald sie das nächste Mal online sind.
 - Alles sofort richtig: 20 Punkte extra und 3 Sterne
 - Beim Wiederholen zählt nur die Verbesserung. An einem anderen Tag gibt es 5 Punkte dazu.
 - Alle 100 gesammelten Punkte gibt es ein neues Level und eine Figur. Eingelöste Wünsche ändern daran nichts.
+
+## Eigenes Bild
+
+Die Kinder tippen oben links auf ihr Bild. Dort gibt es viele Bilder zur Auswahl oder ein eigenes Foto.
+Fotos werden stark verkleinert und nur in eurem Familienspeicher bei Supabase abgelegt, nie bei GitHub.
 
 ## Gut zu wissen
 
