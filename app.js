@@ -582,7 +582,11 @@ papaTabs.kids = () => {
       <label>Eigene PIN (freiwillig, 4 Ziffern)<input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="${c.pin ? 'Bleibt unverändert' : 'Ohne PIN'}"></label>
       ${c.pin ? '<label class="check"><input type="checkbox" name="nopin"> PIN entfernen</label>' : ''}
       <div class="actions"><button class="btn primary">Speichern</button>${store.children().length ? '<button type="button" class="btn" data-act="cancel">Abbrechen</button>' : ''}${view.edit !== 'new' ? `<button type="button" class="btn danger" data-act="delkid" data-id="${view.edit}">Löschen</button>` : ''}</div>
-    </form>`;
+    </form>
+    ${view.edit !== 'new' ? `<section class="panel form"><h2>Zurücksetzen</h2>
+      <p>Jetzt: ${plural(store.progress(c.id).balance, 'Punkt', 'Punkte')}, ${plural(store.progress(c.id).done, 'Thema', 'Themen')} geschafft.</p>
+      <div class="actions"><button class="btn" data-act="reset" data-id="${view.edit}">Nur Punkte auf null</button><button class="btn danger" data-act="reset" data-id="${view.edit}" data-all="1">Ganz von vorn beginnen</button></div>
+      <p class="hint">Mit den Punkten beginnen auch Level, Figuren und Wünsche neu. „Ganz von vorn“ löscht zusätzlich Sterne und Abzeichen. Name, Bild und PIN bleiben.</p></section>` : ''}`;
   }
   return `<div class="head"><h1>Kinder</h1><button class="btn primary" data-act="edit" data-id="new">+ Kind anlegen</button></div>
     <div class="rows">${store.children().map((c) => `<button data-act="edit" data-id="${c.id}"><span>${pic(c, store.progress(c.id))} ${esc(c.name)}</span><b>${GRADES[c.grade]} ›</b></button>`).join('')}</div>`;
@@ -595,6 +599,12 @@ submit.kid = async (f) => {
     autoread: Boolean(f.get('autoread')), pin, created: old.created || Date.now(),
   });
   on.cancel();
+};
+on.reset = ({ id, all }) => {
+  const { name } = store.child(id);
+  if (!confirm(all ? `${name} ganz von vorn beginnen lassen? Punkte, Sterne und Abzeichen sind dann weg.` : `Punkte von ${name} auf null setzen? Die Sterne bei den Themen bleiben.`)) return;
+  store.addEvent(id, 'reset', 0, { all: Boolean(all) });
+  render(); toast(`Erledigt. ${name} hat jetzt 0 Punkte.`);
 };
 on.delkid = ({ id }) => {
   const c = store.child(id);

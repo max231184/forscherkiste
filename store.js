@@ -95,6 +95,11 @@ export function progress(childId) {
   for (const e of evs) {
     const d = e.data || {};
     if (e.type === 'avatar') { p.avatar = d.emoji; continue; }
+    if (e.type === 'reset') { // Alles davor zählt nicht mehr: nur die Punkte oder der ganze Fortschritt
+      p.earned = 0; p.wishes = []; p.bonuses = [];
+      if (d.all) { p.topics = {}; p.days = new Set(); p.repeats = 0; p.last = 0; p.week = 0; }
+      continue;
+    }
     if (e.type === 'read') { t(d.topic).read = true; t(d.topic).last = e.created_at; }
     if (e.type === 'quiz') {
       const x = t(d.topic);
