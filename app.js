@@ -93,7 +93,7 @@ const autoRead = () => { if (store.child(view.child)?.autoread) on.read(); };
 // ---------- Anmeldung, Einrichtung, PIN ----------
 views.login = () => `
   <main class="narrow">
-    <img class="logo" src="icons/icon-192.png" alt="">
+    <img class="logo" src="icon-192.png" alt="">
     <h1>Forscherkiste</h1>
     <p>Papa oder Mama, bitte einmal auf diesem Gerät anmelden. Danach bleibt es angemeldet.</p>
     <form data-submit="login" class="panel form">
@@ -118,7 +118,7 @@ const pad = (len) => `
 
 views.setup = () => `
   <main class="narrow">
-    <img class="logo" src="icons/icon-192.png" alt="">
+    <img class="logo" src="icon-192.png" alt="">
     <h1>Willkommen!</h1>
     <p>${view.first ? 'Gib die PIN zur Sicherheit noch einmal ein.' : 'Lege eine vierstellige PIN fest. Sie schützt den Papa-Bereich vor neugierigen Kinderhänden.'}</p>
     ${view.error ? `<p class="error" role="alert">${esc(view.error)}</p>` : ''}
