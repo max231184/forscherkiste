@@ -264,7 +264,7 @@ views.learn = () => {
   return `<div class="stage" style="--c:${cat(t.cat).color}">
     <header class="stagebar"><button class="round" data-act="home" aria-label="Thema verlassen">✕</button><h1>${esc(t.title)}</h1>${speakBtn()}</header>
     <div class="bar" role="img" aria-label="Karte ${view.i + 1} von ${n}">${t.pages.map((_, i) => `<i class="${i <= view.i ? 'on' : ''}"></i>`).join('')}</div>
-    <article class="sheet ${text.length > 230 ? 'long' : ''}"><span class="huge" aria-hidden="true">${esc(e || t.emoji)}</span><p data-say="${esc(text)}">${esc(text)}</p></article>
+    <article class="sheet ${text.length > 170 ? 'long' : ''}"><span class="huge" aria-hidden="true">${esc(e || t.emoji)}</span><p data-say="${esc(text)}">${esc(text)}</p></article>
     <footer class="stagefoot">
       <button class="btn" data-act="page" data-d="-1" ${view.i ? '' : 'disabled'}>‹ Zurück</button>
       <button class="btn primary" data-act="page" data-d="1">${view.i === n - 1 ? 'Zum Quiz ›' : 'Weiter ›'}</button>
