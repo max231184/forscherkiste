@@ -232,7 +232,7 @@ views.home = () => {
   // Vorschlag: Angefangenes zuerst, dann Neues aus dem Bereich, der bisher am wenigsten dran war
   const count = {}; mine.forEach((t) => { if (state(t)?.stars) count[t.cat] = (count[t.cat] || 0) + 1; });
   const open = mine.filter((t) => !state(t)?.stars)
-    .sort((a, b) => (state(b)?.read ? 1 : 0) - (state(a)?.read ? 1 : 0) || (b.custom ? 1 : 0) - (a.custom ? 1 : 0) || (count[a.cat] || 0) - (count[b.cat] || 0));
+    .sort((a, b) => (state(b)?.read ? 1 : 0) - (state(a)?.read ? 1 : 0) || (b.custom ? 1 : 0) - (a.custom ? 1 : 0) || (b.pro ? 1 : 0) - (a.pro ? 1 : 0) || (count[a.cat] || 0) - (count[b.cat] || 0));
   const next = open[0] || [...mine].sort((a, b) => (state(a)?.stars || 0) - (state(b)?.stars || 0) || (state(a)?.last || 0) - (state(b)?.last || 0))[0];
   return `${top(c, p)}
   <main class="wide">
@@ -245,7 +245,7 @@ views.home = () => {
     </div>
     <div class="grid">${shown.map((t) => `
       <button class="card" style="--c:${cat(t.cat).color}" data-act="open" data-id="${esc(t.id)}">
-        <span class="pic" aria-hidden="true">${esc(t.emoji)}</span>
+        <span class="pic" aria-hidden="true">${esc(t.emoji)}</span>${t.pro ? '<span class="pro">Profi</span>' : ''}
         <b>${esc(t.title)}</b>
         ${state(t)?.stars ? starRow(state(t).stars) : `<small>${state(t)?.read ? 'Quiz wartet' : t.custom ? 'Neu von Papa' : 'Neu'}</small>`}
       </button>`).join('') || '<p class="panel">Hier gibt es für deine Klasse noch nichts. Tippe unten auf „Alle Klassen zeigen“.</p>'}</div>
@@ -264,7 +264,7 @@ views.learn = () => {
   return `<div class="stage" style="--c:${cat(t.cat).color}">
     <header class="stagebar"><button class="round" data-act="home" aria-label="Thema verlassen">✕</button><h1>${esc(t.title)}</h1>${speakBtn()}</header>
     <div class="bar" role="img" aria-label="Karte ${view.i + 1} von ${n}">${t.pages.map((_, i) => `<i class="${i <= view.i ? 'on' : ''}"></i>`).join('')}</div>
-    <article class="sheet"><span class="huge" aria-hidden="true">${esc(e || t.emoji)}</span><p data-say="${esc(text)}">${esc(text)}</p></article>
+    <article class="sheet ${text.length > 230 ? 'long' : ''}"><span class="huge" aria-hidden="true">${esc(e || t.emoji)}</span><p data-say="${esc(text)}">${esc(text)}</p></article>
     <footer class="stagefoot">
       <button class="btn" data-act="page" data-d="-1" ${view.i ? '' : 'disabled'}>‹ Zurück</button>
       <button class="btn primary" data-act="page" data-d="1">${view.i === n - 1 ? 'Zum Quiz ›' : 'Weiter ›'}</button>
@@ -547,7 +547,7 @@ papaTabs.wishes = () => {
       <label>Bild (Emoji)<input name="emoji" class="emo" maxlength="8" value="${esc(r.emoji)}" required></label>
       <label>Was gibt es?<input name="title" maxlength="50" value="${esc(r.title)}" required></label>
       <label>Kostet wie viele Punkte?<input name="cost" type="number" inputmode="numeric" min="1" max="10000" value="${r.cost}" required></label>
-      <p class="hint">Zur Orientierung: Ein neues Thema bringt höchstens 65 bis 75 Punkte.</p>
+      <p class="hint">Zur Orientierung: Ein neues Thema bringt höchstens 65 bis 75 Punkte, ein Profi-Thema 95.</p>
       <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button>${view.edit !== 'new' ? `<button type="button" class="btn danger" data-act="delreward" data-id="${view.edit}">Löschen</button>` : ''}</div>
     </form>`;
   }
@@ -638,6 +638,7 @@ const qBlock = (q = { q: '', right: '', wrong: [], info: '' }) => `
     <label>Richtige Antwort<input name="right" maxlength="120" value="${esc(q.right)}"></label>
     <label>Falsche Antwort<input name="w1" maxlength="120" value="${esc(q.wrong[0])}"></label>
     <label>Noch eine falsche Antwort (freiwillig)<input name="w2" maxlength="120" value="${esc(q.wrong[1])}"></label>
+    <label>Dritte falsche Antwort (freiwillig)<input name="w3" maxlength="120" value="${esc(q.wrong[2])}"></label>
     <label>Kurze Erklärung (freiwillig)<input name="info" maxlength="300" value="${esc(q.info)}"></label>
     <button type="button" class="btn quiet" data-act="delq">Frage entfernen</button>
   </fieldset>`;
@@ -663,7 +664,7 @@ on.deltopic = ({ id }) => { if (confirm('Thema löschen? Bereits verdiente Punkt
 submit.topic = (f, form) => {
   const questions = [...form.querySelectorAll('fieldset.q')].map((el) => {
     const v = (n) => el.querySelector(`[name=${n}]`).value.trim();
-    return { q: v('q'), right: v('right'), wrong: [v('w1'), v('w2')].filter(Boolean), info: v('info') };
+    return { q: v('q'), right: v('right'), wrong: [v('w1'), v('w2'), v('w3')].filter(Boolean), info: v('info') };
   }).filter((q) => q.q || q.right || q.wrong.length);
   try {
     const t = cleanTopic({
@@ -702,10 +703,10 @@ Thema: ${thema || '[HIER DAS THEMA EINTRAGEN]'}
 Klasse: ${g} (deutsche Grundschule bzw. 5. Klasse)
 
 Regeln:
-- ${g <= 2 ? '4 Lernkarten mit je 2 bis 3 sehr kurzen, einfachen Sätzen. 4 Fragen. Antworten mit 1 bis 4 Wörtern, möglichst mit passendem Emoji am Anfang.' : '5 Lernkarten mit je 2 bis 4 klaren Sätzen. 5 Fragen. Fachwörter kurz erklären.'}
+- ${g <= 2 ? '4 Lernkarten mit je 2 bis 3 sehr kurzen, einfachen Sätzen. 4 Fragen. Antworten mit 1 bis 4 Wörtern, möglichst mit passendem Emoji am Anfang.' : g === 3 ? '5 Lernkarten mit je 2 bis 4 klaren Sätzen. 5 Fragen. Fachwörter kurz erklären.' : '6 Lernkarten mit je 3 bis 5 Sätzen, die auch Zusammenhänge und das Warum erklären. 7 anspruchsvolle Fragen: Schlüsse ziehen, Neues übertragen, vergleichen oder rechnen statt nur Gelesenes wiederzufinden. Fachwörter kurz erklären.'}
 - Jede Lernkarte beginnt mit einem passenden Emoji.
-- Alle Fragen müssen sich mit dem Lerntext beantworten lassen.
-- Jede Frage hat genau 1 richtige und 2 eindeutig falsche Antworten, alle etwa gleich lang.
+- Alle Fragen müssen sich mit dem Lerntext und etwas Nachdenken beantworten lassen.
+- Jede Frage hat genau 1 richtige und ${g >= 4 ? '3 glaubhafte, aber eindeutig' : '2 eindeutig'} falsche Antworten, alle etwa gleich lang.
 - Nur gesicherte Fakten. Kindgerecht, freundlich, nichts Beängstigendes.
 - "cat" ist einer dieser Werte: ${CATEGORIES.map((c) => `${c.id} (${c.name})`).join(', ')}
 
@@ -718,7 +719,7 @@ Antworte nur mit JSON in genau diesem Format:
   "to": ${Math.min(5, g + 1)},
   "pages": ["🐝 Text der ersten Karte.", "🍯 Text der zweiten Karte."],
   "questions": [
-    { "q": "Frage?", "right": "Richtige Antwort", "wrong": ["Falsch 1", "Falsch 2"], "info": "Kurze Erklärung" }
+    { "q": "Frage?", "right": "Richtige Antwort", "wrong": ["Falsch 1", "Falsch 2"${g >= 4 ? ', "Falsch 3"' : ''}], "info": "Kurze Erklärung" }
   ]
 }`;
 const importView = () => `<h1>Thema mit KI erstellen</h1>

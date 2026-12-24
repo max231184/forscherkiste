@@ -3,6 +3,8 @@
 // Frage:  [Frage, richtige Antwort, falsche Antwort, falsche Antwort, Erklärung]
 // Eigene Themen legst du am einfachsten im Papa-Bereich der App an, nicht hier.
 
+import { PRO_TOPICS } from './topics-pro.js';
+
 export const CATEGORIES = [
   { id: 'natur', name: 'Tiere & Pflanzen', icon: '🌿', color: '#2f8f4e' },
   { id: 'koerper', name: 'Mein Körper', icon: '💪', color: '#d9483b' },
@@ -19,7 +21,7 @@ const T = (id, emoji, title, cat, from, to, pages, qs) => ({
   questions: qs.map(([q, right, w1, w2, info]) => ({ q, right, wrong: [w1, w2].filter(Boolean), info })),
 });
 
-export const TOPICS = [
+const BASE = [
   // ---------- Klasse 1 und 2 ----------
   T('igel', '🦔', 'Der Igel', 'natur', 1, 2, [
     '🦔 Der Igel hat viele Stacheln. Sie schützen ihn. Bei Gefahr rollt er sich zu einer Kugel zusammen.',
@@ -647,6 +649,12 @@ export const TOPICS = [
     ['Was sind die „Sinne“ eines Roboters?', 'Sensoren', 'Motoren', 'Schrauben', 'Damit erkennt er zum Beispiel Hindernisse.'],
   ]),
 ];
+
+// Gibt es eine Profi-Fassung, ist das Grundthema nur noch für die Klassen davor gedacht.
+// (Zellen und Klimazonen sind auch als Grundthema Stoff ab Klasse 4.)
+const withPro = new Set(PRO_TOPICS.map((t) => t.base));
+const limit = (t) => (!withPro.has(t.id) ? t : t.from === 5 ? { ...t, from: 4, to: 4 } : { ...t, from: Math.min(t.from, 3), to: 3 });
+export const TOPICS = [...BASE.map(limit), ...PRO_TOPICS];
 
 export const FIGURES = [
   ['🐣', 'Küki'], ['🐿️', 'Nussi'], ['🦊', 'Fuchsi'], ['🐢', 'Schildi'], ['🐧', 'Pingo'], ['🐨', 'Kuschel'],

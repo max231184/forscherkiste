@@ -149,3 +149,6 @@ fieldset { border: 2px solid var(--line); border-radius: 16px; padding: 14px; ma
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 12px; } .picks button { background: #fff; border-radius: 20px; aspect-ratio: 1; display: grid; place-items: center; font-size: 48px; line-height: 1; } .picks [aria-pressed=true] { background: var(--sun); } .picks button:active { transform: scale(.94); }
 #crop { width: min(320px, 76vw); aspect-ratio: 1; border-radius: 50%; border: 6px solid #fff; touch-action: none; cursor: grab; }
 .zoom { display: flex; align-items: center; gap: 14px; width: min(320px, 76vw); font-size: 1.4rem; } .zoom input { flex: 1; height: 44px; accent-color: var(--ink); }
+
+.card { position: relative; } .pro { position: absolute; top: 12px; right: 12px; background: var(--ink); color: #fff; font-size: .8rem; font-weight: 700; padding: 3px 12px; border-radius: 12px; }
+.long { gap: 12px; padding: 24px clamp(24px, 5vw, 52px); } .long .huge { font-size: clamp(72px, 13vh, 130px); } .long p { font-size: clamp(1.25rem, 2.7vw, 1.55rem); max-width: 32em; }
