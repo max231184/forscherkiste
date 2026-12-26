@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar: zuerst aus dem Netz (damit Updates ankommen), sonst aus dem Speicher.
-const CACHE = 'forscherkiste-4';
+const CACHE = 'forscherkiste-5';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'store.js', 'content.js', 'topics-pro.js', 'config.js',
   'supabase.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
