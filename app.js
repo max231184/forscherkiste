@@ -546,7 +546,7 @@ papaTabs.wishes = () => {
     <form class="panel form" data-submit="reward">
       <label>Bild (Emoji)<input name="emoji" class="emo" maxlength="8" value="${esc(r.emoji)}" required></label>
       <label>Was gibt es?<input name="title" maxlength="50" value="${esc(r.title)}" required></label>
-      <label>Kostet wie viele Punkte?<input name="cost" type="number" inputmode="numeric" min="1" max="10000" value="${r.cost}" required></label>
+      <label>Kostet wie viele Punkte?<input name="cost" type="number" inputmode="numeric" min="1" max="1000000" value="${r.cost}" required></label>
       <p class="hint">Zur Orientierung: Ein neues Thema bringt höchstens 65 bis 75 Punkte, ein Profi-Thema 95.</p>
       <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button>${view.edit !== 'new' ? `<button type="button" class="btn danger" data-act="delreward" data-id="${view.edit}">Löschen</button>` : ''}</div>
     </form>`;
