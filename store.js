@@ -74,7 +74,9 @@ function commit() {
 const list = (kind) => Object.values(db.records).filter((r) => r.kind === kind && !r.deleted);
 export const children = () => list('child').map((r) => ({ id: r.id, ...r.data })).sort((a, b) => a.created - b.created);
 export const child = (id) => children().find((c) => c.id === id);
-export const rewards = () => list('reward').map((r) => ({ id: r.id, ...r.data })).sort((a, b) => a.cost - b.cost);
+// kids: Liste der Kinder, für die eine Belohnung gilt. Fehlt sie, gilt die Belohnung für alle.
+export const rewards = (childId) => list('reward').map((r) => ({ id: r.id, ...r.data }))
+  .filter((r) => !childId || !r.kids || r.kids.includes(childId)).sort((a, b) => a.cost - b.cost);
 export const settings = () => db.records.settings?.data || {};
 
 export function topics({ hidden = false } = {}) {

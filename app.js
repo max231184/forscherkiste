@@ -398,7 +398,7 @@ views.rewards = () => {
     <h2>Meine Wünsche</h2>
     ${open.map((w) => `<p class="note"><span aria-hidden="true">⏳</span> <b>${esc(w.title)}</b>: Papa schaut sich deinen Wunsch an.</p>`).join('')}
     ${decided.map((w) => `<p class="note ${w.state}"><span aria-hidden="true">${w.state === 'ok' ? '🎉' : '↩️'}</span> <b>${esc(w.title)}</b>: ${w.state === 'ok' ? 'Papa hat Ja gesagt!' : 'Diesmal nicht. Du hast deine Punkte zurück.'}</p>`).join('')}
-    <div class="grid wishes">${store.rewards().map((r) => `
+    <div class="grid wishes">${store.rewards(c.id).map((r) => `
       <div class="wish"><span class="pic" aria-hidden="true">${esc(r.emoji)}</span><b>${esc(r.title)}</b>
         ${p.balance >= r.cost ? `<button class="btn primary" data-act="wish" data-id="${r.id}">Für ${r.cost} einlösen</button>`
           : `<div class="meter"><i style="width:${p.balance / r.cost * 100}%"></i></div><small>Noch ${plural(r.cost - p.balance, 'Punkt', 'Punkte')}</small>`}
@@ -415,7 +415,7 @@ views.rewards = () => {
   </main>${tabs('rewards')}`;
 };
 on.wish = ({ id }) => {
-  const r = store.rewards().find((x) => x.id === id);
+  const r = store.rewards(view.child).find((x) => x.id === id);
   if (!r || store.progress(view.child).balance < r.cost) return render();
   if (!confirm(`„${r.title}“ für ${r.cost} Punkte einlösen?`)) return;
   store.addEvent(view.child, 'wish', 0, { title: r.title, emoji: r.emoji, cost: r.cost });
@@ -541,21 +541,23 @@ submit.bonus = (f, form) => {
 
 papaTabs.wishes = () => {
   if (view.edit) {
-    const r = store.rewards().find((x) => x.id === view.edit) || { emoji: '🎁', title: '', cost: 200 };
+    const r = view.draft || store.rewards().find((x) => x.id === view.edit) || { emoji: '🎁', title: '', cost: 200 };
     return `<h1>${view.edit === 'new' ? 'Neue Belohnung' : 'Belohnung bearbeiten'}</h1>
     <form class="panel form" data-submit="reward">
       <label>Bild (Emoji)<input name="emoji" class="emo" maxlength="8" value="${esc(r.emoji)}" required></label>
       <label>Was gibt es?<input name="title" maxlength="50" value="${esc(r.title)}" required></label>
       <label>Kostet wie viele Punkte?<input name="cost" type="number" inputmode="numeric" min="1" max="1000000" value="${r.cost}" required></label>
       <p class="hint">Zur Orientierung: Ein neues Thema bringt höchstens 65 bis 75 Punkte, ein Profi-Thema 95.</p>
-      <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button>${view.edit !== 'new' ? `<button type="button" class="btn danger" data-act="delreward" data-id="${view.edit}">Löschen</button>` : ''}</div>
+      <fieldset><legend>Für wen?</legend>${store.children().map((c) => `<label class="check"><input type="checkbox" name="kids" value="${c.id}" ${!r.kids || r.kids.includes(c.id) ? 'checked' : ''}> ${pic(c, store.progress(c.id))} ${esc(c.name)}</label>`).join('')}</fieldset>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button>${view.edit !== 'new' ? `<button type="button" class="btn" data-act="copyreward" data-id="${view.edit}">Kopieren</button><button type="button" class="btn danger" data-act="delreward" data-id="${view.edit}">Löschen</button>` : ''}</div>
     </form>`;
   }
   const w = openWishes();
   return `<h1>Offene Wünsche</h1>
     ${w.map((x) => `<div class="panel row"><span class="grow">${esc(x.emoji)} <b>${esc(x.child.name)}</b> möchte: <b>${esc(x.title)}</b> <small>${x.cost} Punkte, ${date(x.at)}</small></span><button class="btn primary" data-act="decide" data-kid="${x.child.id}" data-id="${x.id}" data-ok="1">Erfüllt</button><button class="btn" data-act="decide" data-kid="${x.child.id}" data-id="${x.id}">Ablehnen</button></div>`).join('') || '<p class="panel">Gerade wünscht sich niemand etwas.</p>'}
     <div class="head"><h1>Belohnungen</h1><button class="btn primary" data-act="edit" data-id="new">+ Neue Belohnung</button></div>
-    <div class="rows">${store.rewards().map((r) => `<button data-act="edit" data-id="${r.id}"><span>${esc(r.emoji)} ${esc(r.title)}</span><b>${r.cost} Punkte ›</b></button>`).join('')}</div>`;
+    ${rewardGroups().map(([name, list]) => `<h2>${esc(name)}</h2><div class="rows">${list.map((r) => `<button data-act="edit" data-id="${r.id}"><span>${esc(r.emoji)} ${esc(r.title)}</span><b>${r.cost} Punkte ›</b></button>`).join('')}</div>`).join('') || '<p class="panel">Noch keine Belohnungen angelegt.</p>'}`;
 };
 on.edit = ({ id }) => go('papa', { tab: view.tab, edit: id });
 on.cancel = () => go('papa', { tab: view.tab });
@@ -563,8 +565,31 @@ on.decide = ({ kid, id, ok }) => {
   if (!ok && !confirm('Wunsch ablehnen? Die Punkte gehen zurück an dein Kind.')) return;
   store.addEvent(kid, 'decision', 0, { wish: id, ok: Boolean(ok) }); render();
 };
-submit.reward = (f) => {
-  store.putRecord('reward', view.edit === 'new' ? store.uid() : view.edit, { emoji: f.get('emoji').trim(), title: f.get('title').trim(), cost: Math.max(1, Math.round(Number(f.get('cost')))) });
+// Belohnungen nach Kindern gruppiert: zuerst jedes Kind einzeln, dann gemeinsame
+function rewardGroups() {
+  const kids = store.children(), groups = new Map(kids.map((c) => [`Nur für ${c.name}`, []]));
+  for (const r of store.rewards()) {
+    const names = kids.filter((c) => !r.kids || r.kids.includes(c.id)).map((c) => c.name);
+    const key = !names.length ? 'Gerade für kein Kind' : names.length === kids.length && kids.length > 1 ? 'Für alle' : `Nur für ${names.join(' und ')}`;
+    groups.set(key, [...(groups.get(key) || []), r]);
+  }
+  return [...groups].filter(([, list]) => list.length);
+}
+on.copyreward = ({ id }) => {
+  const { emoji, title, cost, kids } = store.rewards().find((x) => x.id === id);
+  // Vorschlag: Die Kopie gilt für die Kinder, die das Original noch nicht haben
+  const rest = kids && store.children().map((c) => c.id).filter((k) => !kids.includes(k));
+  go('papa', { tab: 'wishes', edit: 'new', draft: { emoji, title, cost, kids: rest } });
+  toast('Kopie: Jetzt Kind und Punkte anpassen und speichern.');
+};
+submit.reward = (f, form) => {
+  const chosen = f.getAll('kids'), count = store.children().length;
+  if (count && !chosen.length) {
+    const err = form.querySelector('.error'); err.hidden = false; err.textContent = 'Wähle bitte mindestens ein Kind aus.';
+    return;
+  }
+  const kids = chosen.length === count ? null : chosen;
+  store.putRecord('reward', view.edit === 'new' ? store.uid() : view.edit, { emoji: f.get('emoji').trim(), title: f.get('title').trim(), cost: Math.max(1, Math.round(Number(f.get('cost')))), kids });
   on.cancel();
 };
 on.delreward = ({ id }) => { if (confirm('Belohnung löschen?')) { store.putRecord('reward', id, {}, true); on.cancel(); } };
